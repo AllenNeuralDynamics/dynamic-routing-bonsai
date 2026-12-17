@@ -16,7 +16,7 @@ version = "0.0.0rc0"
 readme = {file = "README.md", content-type = "text/markdown"}
 
 dependencies = [
-  "aind_behavior_services>0.13",
+  "aind_behavior_services>=0.13.5, <0.14",
   "pydantic-settings"
 ]
 
@@ -28,11 +28,10 @@ Changelog = "https://github.com/AllenNeuralDynamics/Aind.Behavior.DynamicRouting
 
 [project.optional-dependencies]
 
-data = ["contraqctor>=0.5.3, <0.6.0"]
+data = ["contraqctor>=0.6.0, <0.7.0"]
 
 launcher = [
-    "aind-clabe[aind-services]>=0.9.0",
-    "aind-data-schema>=2.2",
+    "aind-clabe[aind-services]>=0.11.2",
     "aind-behavior-dynamic-routing-bonsai[data]",
     ]
 
@@ -43,6 +42,7 @@ dev = [
     "aind-behavior-dynamic-routing-bonsai[data]",
     "ruff",
     "codespell",
+    "pytest",
 ]
 
 docs = [
@@ -69,7 +69,7 @@ mccabe = { max-complexity = 14 }
 pydocstyle = { convention = 'google' }
 
 [tool.codespell]
-skip = '.git,*.pdf,*.svg,./bonsai,*.bonsai,./docs/_build,uv.lock,*Generated.cs'
+skip = '.git,*.pdf,*.svg,./.bonsai,*.bonsai,./docs/_build,uv.lock,*Generated.cs'
 ignore-words-list = 'nd'
 
 [tool.uv]
