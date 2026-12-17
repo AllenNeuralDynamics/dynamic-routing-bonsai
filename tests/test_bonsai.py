@@ -1,11 +1,11 @@
 import os
 import sys
-import unittest
 import warnings
 from pathlib import Path
 from typing import Generic, List, Optional, TypeVar, Union
 
-from aind_behavior_services.session import AindBehaviorSessionModel
+import pytest
+from aind_behavior_services.session import Session
 from aind_behavior_services.utils import run_bonsai_process
 from pydantic import ValidationError
 
@@ -13,54 +13,44 @@ from aind_behavior_dynamic_routing_bonsai.rig import AindBehaviorDynamicRoutingB
 from aind_behavior_dynamic_routing_bonsai.task_logic import AindBehaviorDynamicRoutingBonsaiTaskLogic
 
 sys.path.append(".")
-from examples import rig, session, task_logic  # isort:skip # pylint: disable=wrong-import-position
+from examples import example  # isort:skip # pylint: disable=wrong-import-position
 from tests import JSON_ROOT  # isort:skip # pylint: disable=wrong-import-position
 
-TModel = TypeVar(
-    "TModel",
-    bound=Union[
-        AindBehaviorDynamicRoutingBonsaiRig, AindBehaviorDynamicRoutingBonsaiTaskLogic, AindBehaviorSessionModel
-    ],
-)
+TModel = TypeVar("TModel", bound=Union[AindBehaviorDynamicRoutingBonsaiRig, AindBehaviorDynamicRoutingBonsaiTaskLogic, Session])
 
 
-class BonsaiTests(unittest.TestCase):
-    def test_deserialization(self):
-        rig.main("./local/{schema}.json")
-        session.main("./local/{schema}.json")
-        task_logic.main("./local/{schema}.json")
+def test_deserialization():
+    warnings.simplefilter("ignore", category=Warning)
+    example.main("./local/{schema}.json")
 
-        models_to_test = [
-            TestModel(bonsai_property="SessionPath", json_root=JSON_ROOT, model=AindBehaviorSessionModel),
-            TestModel(bonsai_property="RigPath", json_root=JSON_ROOT, model=AindBehaviorDynamicRoutingBonsaiRig),
-            TestModel(
-                bonsai_property="TaskLogicPath", json_root=JSON_ROOT, model=AindBehaviorDynamicRoutingBonsaiTaskLogic
-            ),
-        ]
+    models_to_test = [
+        TestModel(bonsai_property="SessionPath", json_root=JSON_ROOT, model=Session),
+        TestModel(bonsai_property="RigPath", json_root=JSON_ROOT, model=AindBehaviorDynamicRoutingBonsaiRig),
+        TestModel(bonsai_property="TaskLogicPath", json_root=JSON_ROOT, model=AindBehaviorDynamicRoutingBonsaiTaskLogic),
+    ]
 
-        workflow_props = {
-            bonsai_prop: path
-            for bonsai_prop, path in zip(
-                [model.bonsai_property for model in models_to_test], [model.json_path for model in models_to_test]
-            )
-        }
-
-        completed_proc = run_bonsai_process(
-            workflow_file=Path("./src/test_deserialization.bonsai").resolve(),
-            is_editor_mode=False,
-            layout=None,
-            additional_properties=workflow_props,
+    workflow_props = {
+        bonsai_prop: path
+        for bonsai_prop, path in zip(
+            [model.bonsai_property for model in models_to_test], [model.json_path for model in models_to_test]
         )
-        stdout = completed_proc.stdout.decode().split("\n")
-        stdout = [line for line in stdout if (line or line != "")]
+    }
 
-        with warnings.catch_warnings():  # suppress the warnings relative to the coercion of version across schemas
-            warnings.simplefilter("ignore")
-            for model in models_to_test:
-                try:
-                    model.try_deserialization(stdout)
-                except ValueError:
-                    self.fail(f"Could not find a match for {model.input_model.__class__.__name__}.")
+    completed_proc = run_bonsai_process(
+        workflow_file=Path("./src/test_deserialization.bonsai").resolve(),
+        is_editor_mode=False,
+        layout=None,
+        additional_properties=workflow_props,
+        bonsai_exe=Path("./.bonsai/Bonsai.exe").resolve(),
+    )
+    stdout = completed_proc.stdout.decode().split("\n")
+    stdout = [line for line in stdout if (line or line != "")]
+
+    for model in models_to_test:
+        try:
+            model.try_deserialization(stdout)
+        except ValueError:
+            pytest.fail(f"Could not find a match for {model.input_model.__class__.__name__}.")
 
 
 class TestModel(Generic[TModel]):
@@ -113,7 +103,3 @@ class TestModel(Generic[TModel]):
 
     def __repr__(self) -> str:
         return self.__str__()
-
-
-if __name__ == "__main__":
-    unittest.main()
